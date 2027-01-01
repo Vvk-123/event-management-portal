@@ -43,7 +43,7 @@ describe('login', () => {
       name: 'Test Admin',
       username: 'admin',
       role: 'admin',
-      timezone: 'UTC',
+      timeZone: 'UTC',
     });
     expect((await getMe(res.body.data.token)).body.data.username).toBe('admin');
   });

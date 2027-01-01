@@ -31,7 +31,7 @@ const createEvent = (values) =>
     title: 'Concert',
     description: 'Live music',
     publishAt: new Date('2027-01-01T12:30:00Z'),
-    timezone: 'Asia/Kolkata',
+    timeZone: 'Asia/Kolkata',
     ...values,
   });
 

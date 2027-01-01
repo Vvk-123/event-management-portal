@@ -14,12 +14,12 @@ const dummyHash = bcrypt.hash(randomUUID(), HASH_ROUNDS);
 
 const hashPassword = (password) => bcrypt.hash(password, HASH_ROUNDS);
 
-const toPublicUser = ({ id, name, username, role, timezone }) => ({
+const toPublicUser = ({ id, name, username, role, timeZone }) => ({
   id,
   name,
   username,
   role,
-  timezone,
+  timeZone,
 });
 
 /**

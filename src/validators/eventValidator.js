@@ -1,16 +1,34 @@
 const { z } = require('zod');
-const { textField, formIdField } = require('./common');
+const { localToUtc } = require('../utils/timeZone');
+const { textField, formIdField, timeZoneField } = require('./common');
 
-const createEventSchema = z.object({
-  title: textField('Title', { min: 3, max: 150 }),
-  description: textField('Description', { min: 10, max: 5000 }),
-  categoryId: formIdField('Category'),
-  publishAt: z.iso
-    .datetime({
-      offset: true,
-      error: 'Publish time must be a date and time, for example 2027-01-02T12:30:00Z',
-    })
-    .transform((value) => new Date(value)),
-});
+const LOCAL_DATE_TIME = /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+
+const createEventSchema = z
+  .object({
+    title: textField('Title', { min: 3, max: 150 }),
+    description: textField('Description', { min: 10, max: 5000 }),
+    categoryId: formIdField('Category'),
+    // The date and time on the clock in the chosen timezone, without an offset.
+    publishAt: z
+      .string('Publish date and time is required')
+      .regex(
+        LOCAL_DATE_TIME,
+        'Publish date and time must look like 2027-01-02T18:00, without an offset',
+      ),
+    timeZone: timeZoneField(),
+  })
+  .transform((values, ctx) => {
+    const publishAt = localToUtc(values.publishAt, values.timeZone);
+    if (!publishAt) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['publishAt'],
+        message: `This date and time does not exist in ${values.timeZone}`,
+      });
+      return z.NEVER;
+    }
+    return { ...values, publishAt };
+  });
 
 module.exports = { createEventSchema };

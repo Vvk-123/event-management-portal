@@ -36,13 +36,14 @@ async function expectNothingSaved() {
 beforeEach(async () => {
   await resetDatabase();
   savedFiles().forEach((file) => fs.rmSync(path.join(uploads.directory, file)));
-  token = await createSession(await createUser({ timezone: 'Asia/Kolkata' }));
+  token = await createSession(await createUser());
   const category = await createCategory();
   fields = {
     title: 'New Year Concert',
     description: 'An evening of live music',
     categoryId: String(category.id),
-    publishAt: '2027-01-02T18:00:00+05:30',
+    publishAt: '2027-01-02T18:00',
+    timeZone: 'Asia/Kolkata',
   };
 });
 afterAll(async () => {
@@ -61,7 +62,12 @@ describe('POST /api/events', () => {
       title: 'New Year Concert',
       category: { name: 'Music' },
       publishAt: '2027-01-02T12:30:00.000Z',
-      timezone: 'Asia/Kolkata',
+      timeZone: 'Asia/Kolkata',
+      localTime: {
+        timeZone: 'Asia/Kolkata',
+        dateTime: '2027-01-02T18:00:00+05:30',
+        text: '2 Jan 2027, 6:00 PM GMT+5:30',
+      },
     });
     expect(res.body.data.photos.map((photo) => [photo.originalName, photo.mimeType])).toEqual([
       ['स्टेज.jpg', 'image/jpeg'],
@@ -109,10 +115,35 @@ describe('field validation', () => {
     ['a text category', { categoryId: 'abc' }, 'categoryId', 'Category must be a valid ID'],
     ['an unknown category', { categoryId: '999' }, 'categoryId', 'Category does not exist'],
     [
-      'an impossible date',
-      { publishAt: '2027-02-30T10:00:00Z' },
+      'a missing publish time',
+      { publishAt: undefined },
       'publishAt',
-      expect.stringContaining('Publish time must be'),
+      'Publish date and time is required',
+    ],
+    [
+      'a publish time with an offset',
+      { publishAt: '2027-01-02T18:00:00Z' },
+      'publishAt',
+      expect.stringContaining('without an offset'),
+    ],
+    [
+      'an impossible date',
+      { publishAt: '2027-02-30T10:00' },
+      'publishAt',
+      'This date and time does not exist in Asia/Kolkata',
+    ],
+    [
+      'a time skipped by a clock change',
+      { publishAt: '2027-03-14T02:30', timeZone: 'America/New_York' },
+      'publishAt',
+      'This date and time does not exist in America/New_York',
+    ],
+    ['a missing timezone', { timeZone: undefined }, 'timeZone', 'Timezone is required'],
+    [
+      'an unknown timezone',
+      { timeZone: 'Mars/Base' },
+      'timeZone',
+      'Timezone must be a valid name, for example Asia/Kolkata',
     ],
   ])('rejects %s and removes the photos', async (_label, values, field, message) => {
     const res = await create({ values });

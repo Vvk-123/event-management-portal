@@ -8,14 +8,14 @@ const users = [
     name: 'Portal Admin',
     username: 'admin',
     role: 'admin',
-    timezone: 'Asia/Kolkata',
+    timeZone: 'Asia/Kolkata',
     password: process.env.SEED_ADMIN_PASSWORD,
   },
   {
     name: 'London User',
     username: 'london.user',
     role: 'user',
-    timezone: 'Europe/London',
+    timeZone: 'Europe/London',
     password: process.env.SEED_USER_PASSWORD,
   },
 ];

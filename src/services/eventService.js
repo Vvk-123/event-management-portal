@@ -2,6 +2,7 @@ const { ForeignKeyConstraintError } = require('sequelize');
 const { sequelize, Category, Event, EventPhoto } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { photoUrl } = require('../utils/photoFiles');
+const { toLocalTime } = require('../utils/timeZone');
 
 const categoryInclude = { model: Category, as: 'category', attributes: ['id', 'name'] };
 const photosInclude = {
@@ -18,14 +19,16 @@ const toPublicPhoto = ({ id, fileName, originalName, mimeType, size }) => ({
   size,
 });
 
-const toPublicEvent = (event) => ({
+/** Shows the publish time in the timezone of the reader, or of the event if not given. */
+const toPublicEvent = (event, timeZone = event.timeZone) => ({
   id: event.id,
   title: event.title,
   description: event.description,
   category: { id: event.category.id, name: event.category.name },
   photos: event.photos.map(toPublicPhoto),
   publishAt: event.publishAt,
-  timezone: event.timezone,
+  timeZone: event.timeZone,
+  localTime: toLocalTime(event.publishAt, timeZone),
 });
 
 /** Saves the event and its photo details together: either all of it is saved or none. */
@@ -33,7 +36,7 @@ async function createEvent(values, files, user) {
   try {
     const eventId = await sequelize.transaction(async (transaction) => {
       const event = await Event.create(
-        { ...values, timezone: user.timezone, createdBy: user.id },
+        { ...values, createdBy: user.id },
         { transaction },
       );
       await EventPhoto.bulkCreate(

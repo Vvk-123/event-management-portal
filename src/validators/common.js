@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isValidTimeZone } = require('../utils/timeZone');
 
 const MAX_INTEGER = 2147483647; // the largest value of a PostgreSQL INTEGER
 
@@ -28,4 +29,9 @@ const formIdField = (label) =>
     .transform(Number)
     .pipe(idField(label));
 
-module.exports = { textField, idField, formIdField };
+const timeZoneField = () =>
+  z
+    .string('Timezone is required')
+    .refine(isValidTimeZone, 'Timezone must be a valid name, for example Asia/Kolkata');
+
+module.exports = { textField, idField, formIdField, timeZoneField };

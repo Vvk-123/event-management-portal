@@ -78,8 +78,19 @@ depth. Names must be unique within the same parent, ignoring upper and lower cas
 | `title` | 3 to 150 characters |
 | `description` | 10 to 5000 characters |
 | `categoryId` | ID of an existing category |
-| `publishAt` | Date and time, for example `2027-01-02T12:30:00Z` |
+| `publishAt` | Local date and time in the chosen timezone, for example `2027-01-02T18:00` |
+| `timeZone` | IANA timezone name, for example `Asia/Kolkata` |
 | `photos` | 1 to 10 JPEG, PNG or WebP files, up to 5 MB each |
 
 Photos are saved in the `uploads` folder under random names, and their details are
 saved in `event_photos`. If any check fails, the uploaded files are removed.
+
+## Timezones
+
+The publish time is entered as local time in a chosen timezone, saved in PostgreSQL
+as UTC, and converted to the reader's timezone when it is shown. For example,
+6:00 PM in `Asia/Kolkata` is saved as 12:30 UTC and shown as 12:30 PM in London in
+winter and 1:30 PM in summer.
+
+When clocks move forward, one local hour does not exist, so a time in it is rejected.
+When clocks move back, one hour happens twice, so the earlier time is used.

@@ -23,7 +23,7 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: 'user',
     },
-    timezone: { type: DataTypes.STRING(64), allowNull: false, defaultValue: 'UTC' },
+    timeZone: { field: 'timezone', type: DataTypes.STRING(64), allowNull: false, defaultValue: 'UTC' },
     // The only login that is valid now. A new login replaces it.
     currentSessionId: { type: DataTypes.UUID },
   },

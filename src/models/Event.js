@@ -11,7 +11,7 @@ const Event = sequelize.define(
     // Always UTC. The event is published once this time has passed.
     publishAt: { type: DataTypes.DATE, allowNull: false },
     // The IANA timezone chosen while scheduling, such as Asia/Kolkata.
-    timezone: { type: DataTypes.STRING(64), allowNull: false },
+    timeZone: { field: 'timezone', type: DataTypes.STRING(64), allowNull: false },
   },
   {
     // destroy() sets deletedAt and restore() clears it.
