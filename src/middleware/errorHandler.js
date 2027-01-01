@@ -26,12 +26,13 @@ function errorHandler(err, _req, res, next) {
     console.error(err);
   }
 
-  const { statusCode, message, details } =
+  const { statusCode, message, code, details } =
     known ?? new ApiError(500, 'Something went wrong');
 
   return res.status(statusCode).json({
     success: false,
     message,
+    ...(code && { code }),
     ...(details && { errors: details }),
   });
 }

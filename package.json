@@ -12,7 +12,8 @@
     "test": "jest --runInBand",
     "db:create": "node scripts/create-databases.js",
     "db:migrate": "node scripts/migrate.js up",
-    "db:rollback": "node scripts/migrate.js down"
+    "db:rollback": "node scripts/migrate.js down",
+    "db:seed": "node scripts/seed.js"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -25,11 +26,15 @@
     "globalSetup": "<rootDir>/tests/globalSetup.js"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "sequelize": "^6.37.8",
+    "socket.io": "^4.8.4",
     "umzug": "3.8.2",
     "zod": "^4.6.7"
   },
@@ -38,6 +43,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jest": "^30.5.2",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
   }
 }

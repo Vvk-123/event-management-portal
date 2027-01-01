@@ -48,18 +48,23 @@ describe('app setup', () => {
 
 describe('environment settings', () => {
   const DATABASE_URL = 'postgres://user:pass@localhost:5432/event_portal';
+  const JWT_SECRET = 'x'.repeat(32);
 
   test('uses defaults when values are missing', () => {
-    expect(parseEnv({ DATABASE_URL })).toEqual({
+    expect(parseEnv({ DATABASE_URL, JWT_SECRET })).toEqual({
       nodeEnv: 'development',
       port: 4000,
       databaseUrl: DATABASE_URL,
+      jwtSecret: JWT_SECRET,
+      jwtExpiresIn: '8h',
+      loginMaxAttempts: 10,
     });
   });
 
   test.each([
     ['an invalid port', { DATABASE_URL, PORT: 'abc' }, /PORT/],
     ['a missing database', {}, /DATABASE_URL: is required/],
+    ['a short JWT secret', { DATABASE_URL, JWT_SECRET: 'short' }, /JWT_SECRET/],
     ['a database that is not PostgreSQL', { DATABASE_URL: 'mysql://a@b/c' }, /PostgreSQL URL/],
     [
       'tests on a normal database',
@@ -67,6 +72,6 @@ describe('environment settings', () => {
       /ends with _test/,
     ],
   ])('rejects %s', (_label, values, message) => {
-    expect(() => parseEnv(values)).toThrow(message);
+    expect(() => parseEnv({ JWT_SECRET, ...values })).toThrow(message);
   });
 });

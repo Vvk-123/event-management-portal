@@ -13,11 +13,13 @@ timezone support and nested categories.
 
 1. Install the packages: `npm install`
 2. Copy `.env.example` to `.env`
-3. In `.env`, set your PostgreSQL user, password and port in both database URLs
+3. In `.env`, set your PostgreSQL user, password and port in both database URLs,
+   and set `JWT_SECRET` to a random value
 4. Create the databases: `npm run db:create`
 5. Create the tables: `npm run db:migrate`
-6. Start the server: `npm run dev`
-7. Open http://localhost:4000/api/health
+6. Add the demo users: `npm run db:seed`
+7. Start the server: `npm run dev`
+8. Open http://localhost:4000/api/health
 
 ## Commands
 
@@ -29,6 +31,7 @@ timezone support and nested categories.
 | `npm test` | Run the automated tests on the test database |
 | `npm run db:create` | Create the databases if they are missing |
 | `npm run db:migrate` | Create or update the tables |
+| `npm run db:seed` | Add the demo users |
 | `npm run db:rollback` | Undo the last migration |
 
 ## Database
@@ -39,3 +42,19 @@ timezone support and nested categories.
 | `categories` | Nested categories, linked to their parent by `parent_id` |
 | `events` | Event details, publish time in UTC and soft delete time |
 | `event_photos` | Details of the photos uploaded for each event |
+
+## Login and single login
+
+| API | Purpose |
+|---|---|
+| `POST /api/auth/login` | Log in with `username` and `password`, returns a token |
+| `POST /api/auth/logout` | End the current login |
+| `GET /api/auth/me` | Details of the logged-in user |
+
+Send the token as `Authorization: Bearer <token>`. The demo usernames are `admin`
+and `london.user`, with the passwords set in `.env`.
+
+A user can be logged in from one browser at a time. Each login saves a new session
+ID on the user and puts the same ID in the token. When the user logs in from a
+second browser, the first one gets a live `session:ended` message over Socket.io,
+and its token is rejected with the code `SESSION_REPLACED`.

@@ -17,6 +17,14 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: postgresUrl.optional(),
     TEST_DATABASE_URL: postgresUrl.optional(),
+    JWT_SECRET: z
+      .string('is required')
+      .min(32, 'must have at least 32 characters'),
+    JWT_EXPIRES_IN: z
+      .string()
+      .regex(/^\d+[mhd]$/, 'must look like 30m, 8h or 1d')
+      .default('8h'),
+    LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(10),
   })
   .superRefine((values, ctx) => {
     const key = values.NODE_ENV === 'test' ? 'TEST_DATABASE_URL' : 'DATABASE_URL';
@@ -51,6 +59,9 @@ function parseEnv(source) {
     port: values.PORT,
     databaseUrl:
       values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
+    jwtSecret: values.JWT_SECRET,
+    jwtExpiresIn: values.JWT_EXPIRES_IN,
+    loginMaxAttempts: values.LOGIN_MAX_ATTEMPTS,
   });
 }
 
