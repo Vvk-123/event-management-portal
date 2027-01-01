@@ -1,6 +1,6 @@
-/** Adds the demo users from .env. Safe to run again: existing users are not changed. */
+/** Adds demo users and categories. Safe to run again: existing rows are not changed. */
 require('dotenv').config({ quiet: true });
-const { sequelize, User } = require('../src/models');
+const { sequelize, User, Category } = require('../src/models');
 const { hashPassword } = require('../src/services/authService');
 
 const users = [
@@ -20,18 +20,38 @@ const users = [
   },
 ];
 
-async function main() {
-  if (users.some(({ password }) => !password)) {
-    throw new Error('Set SEED_ADMIN_PASSWORD and SEED_USER_PASSWORD in .env first');
-  }
+const categories = {
+  Entertainment: { Music: { 'Live Concert': {}, 'DJ Night': {} }, Dance: {} },
+  Technology: { Workshops: {}, Conferences: {} },
+};
 
+const report = (label, created) =>
+  console.log(`${label}: ${created ? 'created' : 'already exists'}`);
+
+async function seedUsers() {
   for (const { password, username, ...values } of users) {
     const [, created] = await User.findOrCreate({
       where: { username },
       defaults: { ...values, passwordHash: await hashPassword(password) },
     });
-    console.log(`${username}: ${created ? 'created' : 'already exists'}`);
+    report(username, created);
   }
+}
+
+async function seedCategories(tree, parentId = null, path = '') {
+  for (const [name, children] of Object.entries(tree)) {
+    const [category, created] = await Category.findOrCreate({ where: { name, parentId } });
+    report(path + name, created);
+    await seedCategories(children, category.id, `${path}${name} > `);
+  }
+}
+
+async function main() {
+  if (users.some(({ password }) => !password)) {
+    throw new Error('Set SEED_ADMIN_PASSWORD and SEED_USER_PASSWORD in .env first');
+  }
+  await seedUsers();
+  await seedCategories(categories);
 }
 
 main()

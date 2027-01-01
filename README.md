@@ -17,7 +17,7 @@ timezone support and nested categories.
    and set `JWT_SECRET` to a random value
 4. Create the databases: `npm run db:create`
 5. Create the tables: `npm run db:migrate`
-6. Add the demo users: `npm run db:seed`
+6. Add the demo users and categories: `npm run db:seed`
 7. Start the server: `npm run dev`
 8. Open http://localhost:4000/api/health
 
@@ -31,7 +31,7 @@ timezone support and nested categories.
 | `npm test` | Run the automated tests on the test database |
 | `npm run db:create` | Create the databases if they are missing |
 | `npm run db:migrate` | Create or update the tables |
-| `npm run db:seed` | Add the demo users |
+| `npm run db:seed` | Add the demo users and categories |
 | `npm run db:rollback` | Undo the last migration |
 
 ## Database
@@ -58,3 +58,13 @@ A user can be logged in from one browser at a time. Each login saves a new sessi
 ID on the user and puts the same ID in the token. When the user logs in from a
 second browser, the first one gets a live `session:ended` message over Socket.io,
 and its token is rejected with the code `SESSION_REPLACED`.
+
+## Categories
+
+| API | Access | Purpose |
+|---|---|---|
+| `GET /api/categories` | Any logged-in user | All categories as a nested tree |
+| `POST /api/categories` | Admin | Add a category: `{ "name": "DJ Night", "parentId": 2 }` |
+
+Leave out `parentId` for a top-level category. Categories can be nested to any
+depth. Names must be unique within the same parent, ignoring upper and lower case.

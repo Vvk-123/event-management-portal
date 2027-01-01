@@ -1,4 +1,6 @@
+const { randomUUID } = require('crypto');
 const { sequelize, User, Category, Event } = require('../src/models');
+const { createToken } = require('../src/utils/token');
 
 async function resetDatabase() {
   await sequelize.query(
@@ -15,6 +17,13 @@ const createUser = (values = {}) =>
     ...values,
   });
 
+/** Logs a user in without the slow password check and returns the token. */
+async function createSession(user) {
+  const currentSessionId = randomUUID();
+  await user.update({ currentSessionId });
+  return createToken(user.id, currentSessionId);
+}
+
 const createCategory = (values = {}) => Category.create({ name: 'Music', ...values });
 
 const createEvent = (values) =>
@@ -26,4 +35,10 @@ const createEvent = (values) =>
     ...values,
   });
 
-module.exports = { resetDatabase, createUser, createCategory, createEvent };
+module.exports = {
+  resetDatabase,
+  createUser,
+  createSession,
+  createCategory,
+  createEvent,
+};

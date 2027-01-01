@@ -1,7 +1,9 @@
 const { z } = require('zod');
+const { textField } = require('./common');
 
 const loginSchema = z.object({
-  username: z.string('Username is required').trim().min(1, 'Username is required').max(50),
+  username: textField('Username', { max: 50 }),
+  // Not trimmed, because spaces can be part of a password.
   password: z.string('Password is required').min(1, 'Password is required').max(200),
 });
 
