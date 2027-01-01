@@ -1,5 +1,7 @@
 # Event Management Portal
 
+[![CI](https://github.com/Vvk-123/event-management-portal/actions/workflows/ci.yml/badge.svg)](https://github.com/Vvk-123/event-management-portal/actions/workflows/ci.yml)
+
 A portal for scheduling events with photos. An event becomes public by itself at its
 publish time, and every reader sees that time in their own timezone. Each user can be
 logged in from one browser at a time.
@@ -89,6 +91,22 @@ If something does not start:
 | `npm run db:migrate` | Create or update the tables |
 | `npm run db:rollback` | Undo the last migration |
 | `npm run db:seed` | Add the demo users, categories and events |
+
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on every push and pull request to
+`main`, on Node.js 22 and 24. It installs the packages with `npm ci`, runs ESLint and
+all Jest tests against PostgreSQL, builds the dashboard, then starts the app and checks
+that it answers. It does not deploy anything.
+
+These repository secrets are used if they are set under **Settings > Secrets and
+variables > Actions**. Without them, each run creates its own random values.
+
+| Secret | Purpose |
+|---|---|
+| `JWT_SECRET` | Signs the login tokens |
+| `SEED_ADMIN_PASSWORD` | Password of the demo admin |
+| `SEED_USER_PASSWORD` | Password of the demo user |
 
 ## Project structure
 

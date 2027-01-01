@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# The workflow only reads the code. It does not deploy anything.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, test and build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest version in package.json and a newer LTS version.
+        node: [22, 24]
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # This database exists only for this run and is not reachable from outside.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/event_portal
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/event_portal_test
+      PORT: 4000
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # GitHub does not share secrets with pull requests from forks. Those runs, and
+      # settings without a secret, get a random value that is used only once.
+      - name: Prepare secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_USER_PASSWORD: ${{ secrets.SEED_USER_PASSWORD }}
+        run: |
+          for name in JWT_SECRET SEED_ADMIN_PASSWORD SEED_USER_PASSWORD; do
+            value="${!name:-$(openssl rand -hex 32)}"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Check code quality
+        run: npm run lint
+
+      - name: Create the databases
+        run: npm run db:create
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the dashboard
+        run: npm run build
+
+      - name: Create the tables and demo data
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Start the app and check it
+        run: |
+          npm start > server.log 2>&1 &
+          address="http://localhost:$PORT"
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused "$address/api/health"
+          curl --fail --silent --show-error --header "Accept: text/html" "$address/" | grep '<div id="root">' > /dev/null
+          curl --fail --silent --show-error "$address/api/events/public?timeZone=Asia/Kolkata" | grep "Node.js workshop" > /dev/null
+
+      - name: Show the server log
+        if: failure()
+        run: cat server.log || true
