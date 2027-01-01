@@ -51,6 +51,8 @@ const listEventsSchema = z.object({
 const EVENT_STATUSES = ['all', 'published', 'waiting', 'deleted'];
 
 const listAllEventsSchema = listEventsSchema.extend({
+  // If left out, the controller uses the timezone of the logged-in admin.
+  timeZone: timeZoneField().optional(),
   status: z
     .enum(EVENT_STATUSES, `Status must be one of: ${EVENT_STATUSES.join(', ')}`)
     .default('all'),

@@ -94,6 +94,17 @@ describe('POST /api/events', () => {
     expect(savedFiles()).toEqual([expect.stringMatching(/^[0-9a-f-]{36}\.jpg$/)]);
   });
 
+  test('keeps nothing if the database fails while saving', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const lookup = jest.spyOn(Event, 'findByPk').mockRejectedValue(new Error('connection lost'));
+    const res = await create();
+    lookup.mockRestore();
+    log.mockRestore();
+
+    expect(res.status).toBe(500);
+    await expectNothingSaved();
+  });
+
   test('needs a login before any file is accepted', async () => {
     expect((await create({ auth: null })).status).toBe(401);
     await expectNothingSaved();

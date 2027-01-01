@@ -11,7 +11,10 @@ async function listPublishedEvents(req, res) {
 }
 
 async function listAllEvents(req, res) {
-  const { events, counts, pagination } = await eventService.listAllEvents(req.query);
+  const { events, counts, pagination } = await eventService.listAllEvents({
+    ...req.query,
+    timeZone: req.query.timeZone ?? req.user.timeZone,
+  });
   res.json({ success: true, data: events, counts, pagination });
 }
 

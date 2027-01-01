@@ -68,7 +68,7 @@ const toPagination = (page, limit, total) => ({
 /** Saves the event and its photo details together: either all of it is saved or none. */
 async function createEvent({ photos, ...values }, user) {
   try {
-    const eventId = await sequelize.transaction(async (transaction) => {
+    return await sequelize.transaction(async (transaction) => {
       const event = await Event.create(
         { ...values, createdBy: user.id },
         { transaction },
@@ -83,14 +83,15 @@ async function createEvent({ photos, ...values }, user) {
         })),
         { transaction },
       );
-      return event.id;
+      // Read before the commit. If this failed after it, the event would stay saved
+      // while the upload middleware removes its photo files.
+      return toPublicEvent(
+        await Event.findByPk(event.id, {
+          include: [categoryInclude, photosInclude],
+          transaction,
+        }),
+      );
     });
-
-    return toPublicEvent(
-      await Event.findByPk(eventId, {
-        include: [categoryInclude, photosInclude],
-      }),
-    );
   } catch (err) {
     if (err instanceof ForeignKeyConstraintError) {
       throw new ApiError(400, 'Validation failed', {

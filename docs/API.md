@@ -197,8 +197,9 @@ time in the past is allowed and makes the event public at once.
 
 `GET /events?status=waiting&timeZone=Asia/Kolkata&page=1&limit=10`
 
-`status` is `all` (if left out), `published`, `waiting` or `deleted`. The other
-parameters are the same as in the public list.
+`status` is `all` (if left out), `published`, `waiting` or `deleted`. If `timeZone` is
+left out, the timezone of the logged-in admin is used. `page` and `limit` are the same
+as in the public list.
 
 Each event has the fields of the public list and these:
 

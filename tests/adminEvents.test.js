@@ -1,6 +1,6 @@
 const request = require('supertest');
 const app = require('../src/app');
-const { sequelize, EventPhoto } = require('../src/models');
+const { sequelize, EventPhoto, User } = require('../src/models');
 const {
   resetDatabase,
   createUser,
@@ -49,6 +49,17 @@ test.each([
   expect(titles(res)).toEqual(expected);
   expect(res.body.counts).toEqual({ all: 5, published: 2, waiting: 1, deleted: 2 });
   expect(res.body.pagination.total).toBe(expected.length);
+});
+
+test('uses the timezone of the admin unless another one is requested', async () => {
+  const admin = await User.findOne({ where: { username: 'admin' } });
+  await admin.update({ timeZone: 'Asia/Tokyo' });
+  const timeZones = (res) => new Set(res.body.data.map(({ localTime }) => localTime.timeZone));
+
+  expect(timeZones(await list())).toEqual(new Set(['Asia/Tokyo']));
+  expect(timeZones(await list({ timeZone: 'Europe/London' }))).toEqual(
+    new Set(['Europe/London']),
+  );
 });
 
 test('labels each event with its status', async () => {

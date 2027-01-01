@@ -84,7 +84,7 @@ export default function PublicEventsPage() {
           onClose={() => setAdding(false)}
           onCreated={(event) => {
             setAdding(false);
-            setMessage(`"${event.title}" will appear here at ${event.localTime.text}.`);
+            setMessage(`"${event.title}" was added. Publish time: ${event.localTime.text}.`);
             reload();
           }}
         />

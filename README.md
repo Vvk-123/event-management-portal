@@ -70,7 +70,7 @@ If something does not start:
    browser returns to the login page at once and says why. It works in both directions.
 2. **Publishing by time.** The demo event "Weekend DJ night" is scheduled 5 minutes
    after the seed runs. It is **Waiting** for the admin and missing from the public
-   page, then it appears there when its time comes.
+   page. Refresh that page after the 5 minutes and the event is there.
 3. **Timezones.** Change "Show times in" to another timezone. All times change.
 4. **Delete and restore.** Delete an event temporarily and restore it from the
    **Deleted** tab, or delete it permanently, which also removes its photo files.
