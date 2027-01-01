@@ -1,163 +1,174 @@
 # Event Management Portal
 
-Backend and admin dashboard for managing events with scheduled publishing,
-timezone support and nested categories.
+A portal for scheduling events with photos. An event becomes public by itself at its
+publish time, and every reader sees that time in their own timezone. Each user can be
+logged in from one browser at a time.
 
-## Requirements
+**Stack:** Node.js, Express, PostgreSQL, Sequelize, Socket.io, React, Jest and ESLint.
 
-- Node.js 22.22 or newer
-- npm
-- PostgreSQL 14 or newer
+- [Run it](#run-it)
+- [What to try](#what-to-try)
+- [How it works](#how-it-works)
+- [API documentation](docs/API.md), with request and response examples
+- [Postman collection](docs/postman_collection.json), to run every API
 
-## Run locally
+## Run it
 
-1. Install the packages: `npm install`
-2. Copy `.env.example` to `.env`
-3. In `.env`, set your PostgreSQL user, password and port in both database URLs,
-   and set `JWT_SECRET` to a random value
-4. Create the databases: `npm run db:create`
-5. Create the tables: `npm run db:migrate`
-6. Add the demo users and categories: `npm run db:seed`
-7. Build the dashboard: `npm run build`
-8. Start the server: `npm run dev`
-9. Open http://localhost:4000 and log in with a demo user
+You need Node.js 22.22 or newer and PostgreSQL 14 or newer.
+
+1. Install the packages:
+
+   ```
+   npm ci
+   ```
+
+2. Copy `.env.example` to `.env` and set:
+   - your PostgreSQL user, password and port in `DATABASE_URL` and `TEST_DATABASE_URL`
+   - `JWT_SECRET`, a random value of 32 or more characters. To create one:
+
+   ```
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+
+3. Create the databases, the tables and the demo data:
+
+   ```
+   npm run db:create
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+4. Build the dashboard and start the server:
+
+   ```
+   npm run build
+   npm start
+   ```
+
+5. Open http://localhost:4000 and log in. The passwords are in your `.env`.
+
+   | Username | Password setting | Role |
+   |---|---|---|
+   | `admin` | `SEED_ADMIN_PASSWORD` | Admin |
+   | `london.user` | `SEED_USER_PASSWORD` | User |
+
+If something does not start:
+
+| Message | Solution |
+|---|---|
+| `password authentication failed` | Check the password in `.env`. Symbols must be URL-encoded, for example `@` becomes `%40` |
+| `DATABASE_URL: is required` | Copy `.env.example` to `.env` and fill it in |
+| `relation "users" does not exist` | Run `npm run db:migrate` |
+| `EADDRINUSE` | Another program uses port 4000. Change `PORT` in `.env` |
+| The address shows `Route not found: GET /` | Run `npm run build` |
+
+## What to try
+
+1. **Single login.** Log in as `admin` in one browser, then in another one. The first
+   browser returns to the login page at once and says why. It works in both directions.
+2. **Publishing by time.** The demo event "Weekend DJ night" is scheduled 5 minutes
+   after the seed runs. It is **Waiting** for the admin and missing from the public
+   page, then it appears there when its time comes.
+3. **Timezones.** Change "Show times in" to another timezone. All times change.
+4. **Delete and restore.** Delete an event temporarily and restore it from the
+   **Deleted** tab, or delete it permanently, which also removes its photo files.
+5. **Nested categories.** On the **Categories** page, add a subcategory inside any
+   other category, at any depth.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
 | `npm start` | Start the server |
-| `npm run dev` | Start and restart on file changes |
+| `npm run dev` | Start the server and restart it on changes |
 | `npm run build` | Build the React dashboard into `dist` |
 | `npm run dev:client` | Work on the dashboard at http://localhost:5173 with live reload |
+| `npm test` | Run all tests on the test database, whose data is erased |
 | `npm run lint` | Check code quality |
-| `npm test` | Run the automated tests on the test database |
 | `npm run db:create` | Create the databases if they are missing |
 | `npm run db:migrate` | Create or update the tables |
-| `npm run db:seed` | Add the demo users and categories |
 | `npm run db:rollback` | Undo the last migration |
+| `npm run db:seed` | Add the demo users, categories and events |
 
-## Database
+## Project structure
+
+```
+client/src/       React dashboard
+  components/     Forms, dialogs and shared parts
+  context/        Login state and the live logout message
+  lib/            API calls and helpers
+  pages/          One file per page
+docs/             API documentation and Postman collection
+scripts/          Database commands, seed data and sample photos
+src/              Backend
+  config/         Settings, database connection, uploads
+  controllers/    Read the request and send the answer
+  middleware/     Login check, roles, validation, uploads, errors
+  migrations/     Database tables and indexes
+  models/         Sequelize models and their relationships
+  realtime/       Socket.io messages
+  routes/         API addresses
+  services/       Business rules and database work
+  utils/          Small shared helpers
+  validators/     Zod schemas
+tests/            Jest tests
+```
+
+## How it works
+
+### Database
+
+```
+users 1 ──── * events * ──── 1 categories ──┐ parent_id
+                 1                 └────────┘
+                 │
+                 * event_photos
+```
 
 | Table | Purpose |
 |---|---|
-| `users` | Login details, role, timezone and the current session |
-| `categories` | Nested categories, linked to their parent by `parent_id` |
-| `events` | Event details, publish time in UTC and soft delete time |
-| `event_photos` | Details of the photos uploaded for each event |
+| `users` | Login details, role, timezone and the ID of the current session |
+| `categories` | Nested categories. `parent_id` points to the same table |
+| `events` | Details, publish time in UTC, chosen timezone and temporary delete time |
+| `event_photos` | File name, original name, type and size of each photo |
 
-## Login and single login
+### Single login
 
-| API | Purpose |
-|---|---|
-| `POST /api/auth/login` | Log in with `username` and `password`, returns a token |
-| `POST /api/auth/logout` | End the current login |
-| `GET /api/auth/me` | Details of the logged-in user |
+Each login saves a new session ID on the user and puts the same ID in the JWT. Every
+request compares the two, so an older token stops working as soon as someone logs in
+again. The server also sends a Socket.io message to the older session, so that browser
+shows the reason without a refresh. The user's row is locked while the ID is replaced,
+so if several logins arrive together, exactly one stays valid.
 
-Send the token as `Authorization: Bearer <token>`. The demo usernames are `admin`
-and `london.user`, with the passwords set in `.env`.
+### Publishing
 
-A user can be logged in from one browser at a time. Each login saves a new session
-ID on the user and puts the same ID in the token. When the user logs in from a
-second browser, the first one gets a live `session:ended` message over Socket.io,
-and its token is rejected with the code `SESSION_REPLACED`.
+There is no "published" column and no scheduled job. Each request compares the publish
+time with the current time. The status shown to the admin is worked out the same way.
 
-## Categories
+### Timezones
 
-| API | Access | Purpose |
-|---|---|---|
-| `GET /api/categories` | Any logged-in user | All categories as a nested tree |
-| `POST /api/categories` | Admin | Add a category: `{ "name": "DJ Night", "parentId": 2 }` |
+The publish time is entered as local time in a chosen IANA timezone, saved as UTC and
+converted to the reader's timezone when it is shown. When clocks move forward, one
+local hour does not exist, so a time in it is rejected. When clocks move back, one hour
+happens twice, so the earlier time is used.
 
-Leave out `parentId` for a top-level category. Categories can be nested to any
-depth. Names must be unique within the same parent, ignoring upper and lower case.
+### Nested categories
 
-## Creating events
+All categories are read with one query and nested in memory, so the number of queries
+does not grow with the depth. Names must be unique within the same parent.
 
-`POST /api/events` needs a login and `multipart/form-data` with these fields:
+### Photos
 
-| Field | Rules |
-|---|---|
-| `title` | 3 to 150 characters |
-| `description` | 10 to 5000 characters |
-| `categoryId` | ID of an existing category |
-| `publishAt` | Local date and time in the chosen timezone, for example `2027-01-02T18:00` |
-| `timeZone` | IANA timezone name, for example `Asia/Kolkata` |
-| `photos` | 1 to 10 JPEG, PNG or WebP files, up to 5 MB each |
+Only JPEG, PNG and WebP files are accepted, up to 10 photos of 5 MB each. The first
+bytes of each file are checked too, because its name and type can be faked. Files get
+random names, and they are removed again if the event cannot be saved.
 
-Photos are saved in the `uploads` folder under random names, and their details are
-saved in `event_photos`. If any check fails, the uploaded files are removed.
+### Security
 
-## Timezones
-
-The publish time is entered as local time in a chosen timezone, saved in PostgreSQL
-as UTC, and converted to the reader's timezone when it is shown. For example,
-6:00 PM in `Asia/Kolkata` is saved as 12:30 UTC and shown as 12:30 PM in London in
-winter and 1:30 PM in summer.
-
-When clocks move forward, one local hour does not exist, so a time in it is rejected.
-When clocks move back, one hour happens twice, so the earlier time is used.
-
-## Public event list
-
-`GET /api/events/public?timeZone=Europe/London&page=1&limit=10` needs no login. It
-returns events whose publish time has passed, newest first, with their photos and the
-publish time in the requested timezone. The timezone is UTC if it is left out, and
-`limit` can be up to 50.
-
-There is no "published" column and no scheduled job. Each request compares the
-publish time with the current time, so an event appears by itself when it is due.
-
-## Deleting events
-
-| API | Access | Purpose |
-|---|---|---|
-| `DELETE /api/events/:id` | Creator or admin | Temporary delete: hides the event and keeps its data |
-| `POST /api/events/:id/restore` | Admin | Bring back a temporarily deleted event |
-| `DELETE /api/events/:id/permanent` | Admin | Remove the event, its photo records and its photo files |
-
-## Admin event list
-
-`GET /api/events?status=waiting&timeZone=Asia/Kolkata&page=1&limit=10` is for admins.
-`status` can be `all`, `published`, `waiting` or `deleted`. Each event includes its
-creator, photo details and status, and the response has the number of events in every
-status. The status is worked out from the publish time and is never stored.
-
-## Dashboard
-
-The React code is in `client`, and Express serves the built pages from `dist`.
-
-| Page | Access | Purpose |
-|---|---|---|
-| `/` | Everyone | Published events in the chosen timezone |
-| `/login` | Everyone | Login, and the reason if the user was logged out |
-| `/admin/events` | Admin | Filter, view, add, delete and restore events |
-| `/admin/categories` | Admin | View the category tree and add categories at any level |
-
-To see single login, log in as the same user in two browsers. The first one returns to
-the login page at once, with the reason.
-
-## Errors
-
-Every error has the same shape. `code` is there when the client may need to react to
-a special case, and `errors` lists one message for each invalid field.
-
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "errors": [{ "field": "title", "message": "Title is required" }]
-}
-```
-
-| Status | Meaning |
-|---|---|
-| 400 | Invalid input |
-| 401 | Not logged in, or the login was replaced, ended or expired |
-| 403 | Logged in, but not allowed |
-| 404 | Not found |
-| 409 | Conflict, for example a repeated category name |
-| 413, 415 | Request or photo too large, or not a supported format |
-| 429 | Too many failed logins |
-| 500 | Unexpected problem. Details are only in the server log |
-| 503 | The database is not available |
+- Passwords are hashed with bcrypt, and answers never include them.
+- Failed logins are limited to 10 per IP address in 15 minutes.
+- Roles are checked by the API on every request, not only hidden in the dashboard.
+- Helmet sets the security headers, and unexpected errors are only written to the log.
+- The dashboard keeps its token in `localStorage`. That avoids CSRF, but a script
+  injected into the page could read it. The content security policy allows only the
+  portal's own scripts, to lower that risk.
