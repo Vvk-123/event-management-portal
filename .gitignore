@@ -1,0 +1,17 @@
+node_modules/
+coverage/
+logs/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
+
+.DS_Store
+.vscode/
+.idea/
