@@ -47,17 +47,18 @@ function toApiError(err) {
   return err.syscall ? err : new ApiError(400, 'The form data could not be read');
 }
 
-/** Saves the photos and checks them. Needs at least one. */
+/** Saves the photos, checks them and adds them to req.body for the field validation. */
 function uploadPhotos(req, res, next) {
   receiveFiles(req, res, async (err) => {
     if (err) return next(toApiError(err));
-    if (!req.files?.length) return next(photoError('Add at least one photo'));
+    const photos = req.files ?? [];
+    req.body = { ...req.body, photos };
 
     try {
-      const results = await Promise.all(req.files.map(isRealImage));
+      const results = await Promise.all(photos.map(isRealImage));
       const fakeIndex = results.indexOf(false);
       if (fakeIndex === -1) return next();
-      const { originalname } = req.files[fakeIndex];
+      const { originalname } = photos[fakeIndex];
       return next(photoError(`"${originalname}" is not a valid image of its type`));
     } catch (readError) {
       return next(readError);

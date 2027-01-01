@@ -121,6 +121,12 @@ describe('field validation', () => {
       'Publish date and time is required',
     ],
     [
+      'an empty publish time',
+      { publishAt: '' },
+      'publishAt',
+      'Publish date and time is required',
+    ],
+    [
       'a publish time with an offset',
       { publishAt: '2027-01-02T18:00:00Z' },
       'publishAt',
@@ -148,7 +154,7 @@ describe('field validation', () => {
   ])('rejects %s and removes the photos', async (_label, values, field, message) => {
     const res = await create({ values });
     expect(res.status).toBe(400);
-    expect(res.body.errors).toContainEqual({ field, message });
+    expect(res.body.errors).toEqual([{ field, message }]);
     await expectNothingSaved();
   });
 });
@@ -176,6 +182,22 @@ describe('photo validation', () => {
     expect(res.status).toBe(status);
     expect(res.body.errors).toEqual([{ field: 'photos', message }]);
     await expectNothingSaved();
+  });
+
+  test('reports every missing field together', async () => {
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .field('title', '');
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map(({ field }) => field)).toEqual([
+      'title',
+      'description',
+      'categoryId',
+      'publishAt',
+      'timeZone',
+      'photos',
+    ]);
   });
 
   test('rejects form data that was cut off', async () => {

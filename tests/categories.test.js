@@ -104,7 +104,7 @@ describe('POST /api/categories', () => {
   ])('rejects %s', async (_label, body, field, message) => {
     const res = await create(body);
     expect(res.status).toBe(400);
-    expect(res.body.errors).toContainEqual({ field, message });
+    expect(res.body.errors).toEqual([{ field, message }]);
     expect(await Category.count()).toBe(0);
   });
 });

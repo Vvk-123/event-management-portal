@@ -12,11 +12,14 @@ const createEventSchema = z
     // The date and time on the clock in the chosen timezone, without an offset.
     publishAt: z
       .string('Publish date and time is required')
+      .min(1, 'Publish date and time is required')
       .regex(
         LOCAL_DATE_TIME,
         'Publish date and time must look like 2027-01-02T18:00, without an offset',
       ),
     timeZone: timeZoneField(),
+    // Already checked and saved by the upload middleware.
+    photos: z.array(z.any()).min(1, 'Add at least one photo'),
   })
   .transform((values, ctx) => {
     const publishAt = localToUtc(values.publishAt, values.timeZone);
@@ -45,6 +48,19 @@ const listEventsSchema = z.object({
   limit: pageField('Limit', { fallback: 10, max: 50 }),
 });
 
+const EVENT_STATUSES = ['all', 'published', 'waiting', 'deleted'];
+
+const listAllEventsSchema = listEventsSchema.extend({
+  status: z
+    .enum(EVENT_STATUSES, `Status must be one of: ${EVENT_STATUSES.join(', ')}`)
+    .default('all'),
+});
+
 const eventIdSchema = z.object({ id: formIdField('Event ID') });
 
-module.exports = { createEventSchema, listEventsSchema, eventIdSchema };
+module.exports = {
+  createEventSchema,
+  listEventsSchema,
+  listAllEventsSchema,
+  eventIdSchema,
+};

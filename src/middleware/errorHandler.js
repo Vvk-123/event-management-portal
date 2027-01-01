@@ -1,7 +1,7 @@
 const ApiError = require('../utils/ApiError');
 
 function notFound(req, _res, next) {
-  next(new ApiError(404, `Route not found: ${req.method} ${req.path}`));
+  next(new ApiError(404, `Route not found: ${req.method} ${req.baseUrl}${req.path}`));
 }
 
 /** Errors raised by express.json() for bad request bodies. */

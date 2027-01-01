@@ -5,7 +5,7 @@ timezone support and nested categories.
 
 ## Requirements
 
-- Node.js 22.13 or newer
+- Node.js 22.22 or newer
 - npm
 - PostgreSQL 14 or newer
 
@@ -18,8 +18,9 @@ timezone support and nested categories.
 4. Create the databases: `npm run db:create`
 5. Create the tables: `npm run db:migrate`
 6. Add the demo users and categories: `npm run db:seed`
-7. Start the server: `npm run dev`
-8. Open http://localhost:4000/api/health
+7. Build the dashboard: `npm run build`
+8. Start the server: `npm run dev`
+9. Open http://localhost:4000 and log in with a demo user
 
 ## Commands
 
@@ -27,6 +28,8 @@ timezone support and nested categories.
 |---|---|
 | `npm start` | Start the server |
 | `npm run dev` | Start and restart on file changes |
+| `npm run build` | Build the React dashboard into `dist` |
+| `npm run dev:client` | Work on the dashboard at http://localhost:5173 with live reload |
 | `npm run lint` | Check code quality |
 | `npm test` | Run the automated tests on the test database |
 | `npm run db:create` | Create the databases if they are missing |
@@ -112,3 +115,24 @@ publish time with the current time, so an event appears by itself when it is due
 | `DELETE /api/events/:id` | Creator or admin | Temporary delete: hides the event and keeps its data |
 | `POST /api/events/:id/restore` | Admin | Bring back a temporarily deleted event |
 | `DELETE /api/events/:id/permanent` | Admin | Remove the event, its photo records and its photo files |
+
+## Admin event list
+
+`GET /api/events?status=waiting&timeZone=Asia/Kolkata&page=1&limit=10` is for admins.
+`status` can be `all`, `published`, `waiting` or `deleted`. Each event includes its
+creator, photo details and status, and the response has the number of events in every
+status. The status is worked out from the publish time and is never stored.
+
+## Dashboard
+
+The React code is in `client`, and Express serves the built pages from `dist`.
+
+| Page | Access | Purpose |
+|---|---|---|
+| `/` | Everyone | Published events in the chosen timezone |
+| `/login` | Everyone | Login, and the reason if the user was logged out |
+| `/admin/events` | Admin | Filter, view, add, delete and restore events |
+| `/admin/categories` | Admin | View the category tree and add categories at any level |
+
+To see single login, log in as the same user in two browsers. The first one returns to
+the login page at once, with the reason.

@@ -1,13 +1,18 @@
 const eventService = require('../services/eventService');
 
 async function createEvent(req, res) {
-  const event = await eventService.createEvent(req.body, req.files, req.user);
+  const event = await eventService.createEvent(req.body, req.user);
   res.status(201).json({ success: true, data: event });
 }
 
 async function listPublishedEvents(req, res) {
   const { events, pagination } = await eventService.listPublishedEvents(req.query);
   res.json({ success: true, data: events, pagination });
+}
+
+async function listAllEvents(req, res) {
+  const { events, counts, pagination } = await eventService.listAllEvents(req.query);
+  res.json({ success: true, data: events, counts, pagination });
 }
 
 async function softDeleteEvent(req, res) {
@@ -28,6 +33,7 @@ async function permanentlyDeleteEvent(req, res) {
 module.exports = {
   createEvent,
   listPublishedEvents,
+  listAllEvents,
   softDeleteEvent,
   restoreEvent,
   permanentlyDeleteEvent,

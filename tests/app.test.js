@@ -12,7 +12,8 @@ describe('app setup', () => {
   });
 
   test('unknown routes return a JSON 404', async () => {
-    const res = await request(app).get('/api/unknown');
+    // Asking for HTML must not return the React page for an API address.
+    const res = await request(app).get('/api/unknown').set('Accept', 'text/html');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({
       success: false,

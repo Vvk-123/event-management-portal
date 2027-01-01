@@ -2,6 +2,7 @@ const { Router } = require('express');
 const {
   createEvent,
   listPublishedEvents,
+  listAllEvents,
   softDeleteEvent,
   restoreEvent,
   permanentlyDeleteEvent,
@@ -16,6 +17,7 @@ const {
 const {
   createEventSchema,
   listEventsSchema,
+  listAllEventsSchema,
   eventIdSchema,
 } = require('../validators/eventValidator');
 
@@ -23,6 +25,14 @@ const router = Router();
 
 // Open to everyone, without a login.
 router.get('/public', validateQuery(listEventsSchema), listPublishedEvents);
+
+router.get(
+  '/',
+  authenticate,
+  authorize('admin'),
+  validateQuery(listAllEventsSchema),
+  listAllEvents,
+);
 
 // The login is checked first, so strangers cannot fill the disk with uploads.
 router.post(

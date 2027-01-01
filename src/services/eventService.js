@@ -1,10 +1,15 @@
-const { ForeignKeyConstraintError, Op } = require('sequelize');
-const { sequelize, Category, Event, EventPhoto } = require('../models');
+const { ForeignKeyConstraintError, Op, QueryTypes } = require('sequelize');
+const { sequelize, Category, Event, EventPhoto, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { photoUrl, deletePhotoFiles } = require('../utils/photoFiles');
 const { toLocalTime } = require('../utils/timeZone');
 
 const categoryInclude = { model: Category, as: 'category', attributes: ['id', 'name'] };
+const creatorInclude = {
+  model: User,
+  as: 'creator',
+  attributes: ['id', 'name', 'username'],
+};
 const photosInclude = {
   model: EventPhoto,
   as: 'photos',
@@ -35,8 +40,33 @@ const toPublicEvent = (event, timeZone = event.timeZone) => ({
   localTime: toLocalTime(event.publishAt, timeZone),
 });
 
+function getStatus(event, now) {
+  if (event.deletedAt) return 'deleted';
+  return event.publishAt <= now ? 'published' : 'waiting';
+}
+
+/** Adds the details that only an admin may see. */
+const toAdminEvent = (event, timeZone, now) => ({
+  ...toPublicEvent(event, timeZone),
+  status: getStatus(event, now),
+  creator: {
+    id: event.creator.id,
+    name: event.creator.name,
+    username: event.creator.username,
+  },
+  createdAt: event.createdAt,
+  deletedAt: event.deletedAt,
+});
+
+const toPagination = (page, limit, total) => ({
+  page,
+  limit,
+  total,
+  totalPages: Math.ceil(total / limit),
+});
+
 /** Saves the event and its photo details together: either all of it is saved or none. */
-async function createEvent(values, files, user) {
+async function createEvent({ photos, ...values }, user) {
   try {
     const eventId = await sequelize.transaction(async (transaction) => {
       const event = await Event.create(
@@ -44,7 +74,7 @@ async function createEvent(values, files, user) {
         { transaction },
       );
       await EventPhoto.bulkCreate(
-        files.map(({ filename, originalname, mimetype, size }) => ({
+        photos.map(({ filename, originalname, mimetype, size }) => ({
           eventId: event.id,
           fileName: filename,
           originalName: originalname.slice(-255),
@@ -87,7 +117,50 @@ async function listPublishedEvents({ timeZone, page, limit }) {
 
   return {
     events: rows.map((event) => toPublicEvent(event, timeZone)),
-    pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) },
+    pagination: toPagination(page, limit, count),
+  };
+}
+
+/** Counts the events of every status with one query. */
+async function countByStatus(now) {
+  const [counts] = await sequelize.query(
+    `SELECT COUNT(*)::int AS "all",
+            COUNT(*) FILTER (WHERE deleted_at IS NULL AND publish_at <= :now)::int AS published,
+            COUNT(*) FILTER (WHERE deleted_at IS NULL AND publish_at > :now)::int AS waiting,
+            COUNT(*) FILTER (WHERE deleted_at IS NOT NULL)::int AS deleted
+       FROM events`,
+    { replacements: { now }, type: QueryTypes.SELECT },
+  );
+  return counts;
+}
+
+/** Lists events of any status for the admin, with their creator and photo details. */
+async function listAllEvents({ status, timeZone, page, limit }) {
+  // One "now" for the filter, the counts and the labels, so they always agree.
+  const now = new Date();
+  const filters = {
+    all: {},
+    published: { deletedAt: null, publishAt: { [Op.lte]: now } },
+    waiting: { deletedAt: null, publishAt: { [Op.gt]: now } },
+    deleted: { deletedAt: { [Op.ne]: null } },
+  };
+
+  const [events, counts] = await Promise.all([
+    Event.findAll({
+      where: filters[status],
+      paranoid: false,
+      include: [categoryInclude, creatorInclude, photosInclude],
+      order: [['publishAt', 'DESC'], ['id', 'DESC']],
+      limit,
+      offset: (page - 1) * limit,
+    }),
+    countByStatus(now),
+  ]);
+
+  return {
+    events: events.map((event) => toAdminEvent(event, timeZone, now)),
+    counts,
+    pagination: toPagination(page, limit, counts[status]),
   };
 }
 
@@ -133,6 +206,7 @@ async function permanentlyDeleteEvent(id) {
 module.exports = {
   createEvent,
   listPublishedEvents,
+  listAllEvents,
   softDeleteEvent,
   restoreEvent,
   permanentlyDeleteEvent,
