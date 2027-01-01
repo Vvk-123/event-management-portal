@@ -4,7 +4,7 @@ const ApiError = require('../utils/ApiError');
 function toDetails({ issues }) {
   const messages = new Map();
   for (const { path, message } of issues) {
-    const field = path.join('.');
+    const field = path.join('.') || 'request';
     if (!messages.has(field)) messages.set(field, message);
   }
   return [...messages].map(([field, message]) => ({ field, message }));

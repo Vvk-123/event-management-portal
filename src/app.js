@@ -1,3 +1,4 @@
+const compression = require('compression');
 const express = require('express');
 const helmet = require('helmet');
 const uploads = require('./config/uploads');
@@ -19,6 +20,7 @@ app.use(
     },
   }),
 );
+app.use(compression());
 app.use(express.json({ limit: '100kb' }));
 // Photo names are random and never reused, so browsers can keep them for a long time.
 app.use(
@@ -26,6 +28,11 @@ app.use(
   express.static(uploads.directory, { index: false, maxAge: '30d', immutable: true }),
 );
 
+// Answers can be private and change with time, so browsers must not store them.
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use('/api', routes);
 app.use(['/api', uploads.publicPath], notFound);
 app.use(dashboard);

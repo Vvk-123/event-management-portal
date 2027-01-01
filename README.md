@@ -136,3 +136,28 @@ The React code is in `client`, and Express serves the built pages from `dist`.
 
 To see single login, log in as the same user in two browsers. The first one returns to
 the login page at once, with the reason.
+
+## Errors
+
+Every error has the same shape. `code` is there when the client may need to react to
+a special case, and `errors` lists one message for each invalid field.
+
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [{ "field": "title", "message": "Title is required" }]
+}
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 401 | Not logged in, or the login was replaced, ended or expired |
+| 403 | Logged in, but not allowed |
+| 404 | Not found |
+| 409 | Conflict, for example a repeated category name |
+| 413, 415 | Request or photo too large, or not a supported format |
+| 429 | Too many failed logins |
+| 500 | Unexpected problem. Details are only in the server log |
+| 503 | The database is not available |

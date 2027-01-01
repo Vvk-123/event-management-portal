@@ -54,6 +54,11 @@ describe('GET /api/categories', () => {
     expect(depth).toBe(50);
   });
 
+  test('compresses a large answer', async () => {
+    for (let i = 1; i <= 30; i += 1) await createCategory({ name: `Category ${i}` });
+    expect((await list()).headers['content-encoding']).toMatch(/gzip|br/);
+  });
+
   test('returns an empty list when there are no categories', async () => {
     expect((await list()).body.data).toEqual([]);
   });

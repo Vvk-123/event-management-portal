@@ -1,8 +1,12 @@
 const express = require('express');
 const request = require('supertest');
+const { ConnectionRefusedError } = require('sequelize');
 const app = require('../src/app');
+const { sequelize } = require('../src/models');
 const { parseEnv } = require('../src/config/env');
 const { errorHandler } = require('../src/middleware/errorHandler');
+
+afterAll(() => sequelize.close());
 
 describe('app setup', () => {
   test('GET /api/health returns ok', async () => {
@@ -28,6 +32,36 @@ describe('app setup', () => {
       .send('{"broken":');
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Request body is not valid JSON');
+  });
+
+  test.each([
+    ['an unsupported charset', 'application/json; charset=foo', '{}', 415],
+    ['a body that is too large', 'application/json', `"${'x'.repeat(110 * 1024)}"`, 413],
+    ['a list instead of an object', 'application/json', '[]', 400],
+  ])('gives a clear error for %s', async (_label, type, body, status) => {
+    const res = await request(app).post('/api/auth/login').set('Content-Type', type).send(body);
+    expect(res.status).toBe(status);
+    expect(res.body.message).not.toBe('Something went wrong');
+  });
+
+  test('reports a lost database as 503, without connection details', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const authenticate = jest
+      .spyOn(sequelize, 'authenticate')
+      .mockRejectedValue(new ConnectionRefusedError(new Error('connect 127.0.0.1:5432')));
+
+    const res = await request(app).get('/api/health');
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('SERVICE_UNAVAILABLE');
+    expect(JSON.stringify(res.body)).not.toContain('127.0.0.1');
+    authenticate.mockRestore();
+    log.mockRestore();
+  });
+
+  test('API answers are not stored by browsers', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.headers['cache-control']).toBe('no-store');
   });
 
   test('unexpected errors do not leak internal details', async () => {

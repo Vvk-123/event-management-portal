@@ -167,6 +167,9 @@ button:disabled {
   color: var(--muted);
   text-align: center;
 }
+.page-message .button {
+  margin-top: 14px;
+}
 .empty {
   border: 1px dashed #b9c6c3;
   border-radius: var(--radius);
