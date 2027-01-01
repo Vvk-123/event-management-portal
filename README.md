@@ -104,3 +104,11 @@ publish time in the requested timezone. The timezone is UTC if it is left out, a
 
 There is no "published" column and no scheduled job. Each request compares the
 publish time with the current time, so an event appears by itself when it is due.
+
+## Deleting events
+
+| API | Access | Purpose |
+|---|---|---|
+| `DELETE /api/events/:id` | Creator or admin | Temporary delete: hides the event and keeps its data |
+| `POST /api/events/:id/restore` | Admin | Bring back a temporarily deleted event |
+| `DELETE /api/events/:id/permanent` | Admin | Remove the event, its photo records and its photo files |

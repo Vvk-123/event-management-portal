@@ -23,4 +23,5 @@ const validate = (part) => (schema) => (req, _res, next) => {
 module.exports = {
   validateBody: validate('body'),
   validateQuery: validate('query'),
+  validateParams: validate('params'),
 };

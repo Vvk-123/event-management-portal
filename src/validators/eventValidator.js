@@ -45,4 +45,6 @@ const listEventsSchema = z.object({
   limit: pageField('Limit', { fallback: 10, max: 50 }),
 });
 
-module.exports = { createEventSchema, listEventsSchema };
+const eventIdSchema = z.object({ id: formIdField('Event ID') });
+
+module.exports = { createEventSchema, listEventsSchema, eventIdSchema };

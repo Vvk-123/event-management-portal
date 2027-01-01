@@ -10,4 +10,25 @@ async function listPublishedEvents(req, res) {
   res.json({ success: true, data: events, pagination });
 }
 
-module.exports = { createEvent, listPublishedEvents };
+async function softDeleteEvent(req, res) {
+  await eventService.softDeleteEvent(req.params.id, req.user);
+  res.json({ success: true, message: 'Event deleted. An admin can restore it.' });
+}
+
+async function restoreEvent(req, res) {
+  await eventService.restoreEvent(req.params.id);
+  res.json({ success: true, message: 'Event restored' });
+}
+
+async function permanentlyDeleteEvent(req, res) {
+  await eventService.permanentlyDeleteEvent(req.params.id);
+  res.json({ success: true, message: 'Event and its photos permanently deleted' });
+}
+
+module.exports = {
+  createEvent,
+  listPublishedEvents,
+  softDeleteEvent,
+  restoreEvent,
+  permanentlyDeleteEvent,
+};

@@ -2,13 +2,21 @@ const { Router } = require('express');
 const {
   createEvent,
   listPublishedEvents,
+  softDeleteEvent,
+  restoreEvent,
+  permanentlyDeleteEvent,
 } = require('../controllers/eventController');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 const { uploadPhotos, discardPhotosOnError } = require('../middleware/uploadPhotos');
-const { validateBody, validateQuery } = require('../middleware/validate');
+const {
+  validateBody,
+  validateQuery,
+  validateParams,
+} = require('../middleware/validate');
 const {
   createEventSchema,
   listEventsSchema,
+  eventIdSchema,
 } = require('../validators/eventValidator');
 
 const router = Router();
@@ -25,5 +33,12 @@ router.post(
   createEvent,
   discardPhotosOnError,
 );
+
+const checkId = validateParams(eventIdSchema);
+const adminOnly = [authenticate, authorize('admin'), checkId];
+
+router.delete('/:id', authenticate, checkId, softDeleteEvent);
+router.post('/:id/restore', adminOnly, restoreEvent);
+router.delete('/:id/permanent', adminOnly, permanentlyDeleteEvent);
 
 module.exports = router;

@@ -1,7 +1,7 @@
 const { ForeignKeyConstraintError, Op } = require('sequelize');
 const { sequelize, Category, Event, EventPhoto } = require('../models');
 const ApiError = require('../utils/ApiError');
-const { photoUrl } = require('../utils/photoFiles');
+const { photoUrl, deletePhotoFiles } = require('../utils/photoFiles');
 const { toLocalTime } = require('../utils/timeZone');
 
 const categoryInclude = { model: Category, as: 'category', attributes: ['id', 'name'] };
@@ -91,4 +91,49 @@ async function listPublishedEvents({ timeZone, page, limit }) {
   };
 }
 
-module.exports = { createEvent, listPublishedEvents };
+const eventNotFound = () => new ApiError(404, 'Event not found', { code: 'EVENT_NOT_FOUND' });
+
+/** Hides an event but keeps its record and photos. For its creator or an admin. */
+async function softDeleteEvent(id, user) {
+  const event = await Event.findByPk(id);
+  if (!event) throw eventNotFound();
+  if (user.role !== 'admin' && event.createdBy !== user.id) {
+    throw new ApiError(403, 'You can delete only your own events', { code: 'FORBIDDEN' });
+  }
+  await event.destroy();
+}
+
+async function restoreEvent(id) {
+  const event = await Event.findByPk(id, { paranoid: false });
+  if (!event) throw eventNotFound();
+  if (!event.deletedAt) {
+    throw new ApiError(409, 'This event is not deleted', { code: 'EVENT_NOT_DELETED' });
+  }
+  await event.restore();
+}
+
+/** Removes an event, its photo records and its photo files. This cannot be undone. */
+async function permanentlyDeleteEvent(id) {
+  const fileNames = await sequelize.transaction(async (transaction) => {
+    const photos = await EventPhoto.findAll({
+      where: { eventId: id },
+      attributes: ['fileName'],
+      transaction,
+    });
+    // The photo records go with the event, through ON DELETE CASCADE.
+    const deleted = await Event.destroy({ where: { id }, force: true, transaction });
+    if (!deleted) throw eventNotFound();
+    return photos.map(({ fileName }) => fileName);
+  });
+
+  // Files cannot be rolled back, so they are deleted only after the database is done.
+  await deletePhotoFiles(fileNames);
+}
+
+module.exports = {
+  createEvent,
+  listPublishedEvents,
+  softDeleteEvent,
+  restoreEvent,
+  permanentlyDeleteEvent,
+};
