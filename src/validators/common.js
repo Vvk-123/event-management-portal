@@ -18,4 +18,14 @@ const idField = (label) =>
     .min(1, `${label} must be a valid ID`)
     .max(MAX_INTEGER, `${label} must be a valid ID`);
 
-module.exports = { textField, idField };
+/** An ID from a multipart form, where every value arrives as text. */
+const formIdField = (label) =>
+  z
+    .string(`${label} is required`)
+    .trim()
+    .min(1, `${label} is required`)
+    .regex(/^\d*$/, `${label} must be a valid ID`)
+    .transform(Number)
+    .pipe(idField(label));
+
+module.exports = { textField, idField, formIdField };

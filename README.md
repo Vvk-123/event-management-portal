@@ -68,3 +68,18 @@ and its token is rejected with the code `SESSION_REPLACED`.
 
 Leave out `parentId` for a top-level category. Categories can be nested to any
 depth. Names must be unique within the same parent, ignoring upper and lower case.
+
+## Creating events
+
+`POST /api/events` needs a login and `multipart/form-data` with these fields:
+
+| Field | Rules |
+|---|---|
+| `title` | 3 to 150 characters |
+| `description` | 10 to 5000 characters |
+| `categoryId` | ID of an existing category |
+| `publishAt` | Date and time, for example `2027-01-02T12:30:00Z` |
+| `photos` | 1 to 10 JPEG, PNG or WebP files, up to 5 MB each |
+
+Photos are saved in the `uploads` folder under random names, and their details are
+saved in `event_photos`. If any check fails, the uploaded files are removed.
