@@ -9,7 +9,10 @@
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "jest"
+    "test": "jest --runInBand",
+    "db:create": "node scripts/create-databases.js",
+    "db:migrate": "node scripts/migrate.js up",
+    "db:rollback": "node scripts/migrate.js down"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -18,12 +21,16 @@
     "testEnvironment": "node",
     "testMatch": [
       "<rootDir>/tests/**/*.test.js"
-    ]
+    ],
+    "globalSetup": "<rootDir>/tests/globalSetup.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8",
+    "umzug": "3.8.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

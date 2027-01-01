@@ -47,11 +47,26 @@ describe('app setup', () => {
 });
 
 describe('environment settings', () => {
+  const DATABASE_URL = 'postgres://user:pass@localhost:5432/event_portal';
+
   test('uses defaults when values are missing', () => {
-    expect(parseEnv({})).toEqual({ nodeEnv: 'development', port: 4000 });
+    expect(parseEnv({ DATABASE_URL })).toEqual({
+      nodeEnv: 'development',
+      port: 4000,
+      databaseUrl: DATABASE_URL,
+    });
   });
 
-  test('rejects an invalid port', () => {
-    expect(() => parseEnv({ PORT: 'abc' })).toThrow(/PORT/);
+  test.each([
+    ['an invalid port', { DATABASE_URL, PORT: 'abc' }, /PORT/],
+    ['a missing database', {}, /DATABASE_URL: is required/],
+    ['a database that is not PostgreSQL', { DATABASE_URL: 'mysql://a@b/c' }, /PostgreSQL URL/],
+    [
+      'tests on a normal database',
+      { NODE_ENV: 'test', TEST_DATABASE_URL: DATABASE_URL },
+      /ends with _test/,
+    ],
+  ])('rejects %s', (_label, values, message) => {
+    expect(() => parseEnv(values)).toThrow(message);
   });
 });
