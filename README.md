@@ -94,3 +94,13 @@ winter and 1:30 PM in summer.
 
 When clocks move forward, one local hour does not exist, so a time in it is rejected.
 When clocks move back, one hour happens twice, so the earlier time is used.
+
+## Public event list
+
+`GET /api/events/public?timeZone=Europe/London&page=1&limit=10` needs no login. It
+returns events whose publish time has passed, newest first, with their photos and the
+publish time in the requested timezone. The timezone is UTC if it is left out, and
+`limit` can be up to 50.
+
+There is no "published" column and no scheduled job. Each request compares the
+publish time with the current time, so an event appears by itself when it is due.

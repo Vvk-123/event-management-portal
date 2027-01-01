@@ -31,4 +31,18 @@ const createEventSchema = z
     return { ...values, publishAt };
   });
 
-module.exports = { createEventSchema };
+const pageField = (label, { fallback, max }) =>
+  z.coerce
+    .number(`${label} must be a number`)
+    .int(`${label} must be a whole number`)
+    .min(1, `${label} must be 1 or more`)
+    .max(max, `${label} must be ${max} or less`)
+    .default(fallback);
+
+const listEventsSchema = z.object({
+  timeZone: timeZoneField().default('UTC'),
+  page: pageField('Page', { fallback: 1, max: 100000 }),
+  limit: pageField('Limit', { fallback: 10, max: 50 }),
+});
+
+module.exports = { createEventSchema, listEventsSchema };

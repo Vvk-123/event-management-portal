@@ -1,4 +1,4 @@
-const { ForeignKeyConstraintError } = require('sequelize');
+const { ForeignKeyConstraintError, Op } = require('sequelize');
 const { sequelize, Category, Event, EventPhoto } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { photoUrl } = require('../utils/photoFiles');
@@ -8,7 +8,11 @@ const categoryInclude = { model: Category, as: 'category', attributes: ['id', 'n
 const photosInclude = {
   model: EventPhoto,
   as: 'photos',
-  attributes: ['id', 'fileName', 'originalName', 'mimeType', 'size'],
+  attributes: ['id', 'eventId', 'fileName', 'originalName', 'mimeType', 'size'],
+  // Loads the photos of all listed events with one extra query. A join would repeat
+  // each event for every photo and make paging harder.
+  separate: true,
+  order: [['id', 'ASC']],
 };
 
 const toPublicPhoto = ({ id, fileName, originalName, mimeType, size }) => ({
@@ -55,7 +59,6 @@ async function createEvent(values, files, user) {
     return toPublicEvent(
       await Event.findByPk(eventId, {
         include: [categoryInclude, photosInclude],
-        order: [[{ model: EventPhoto, as: 'photos' }, 'id', 'ASC']],
       }),
     );
   } catch (err) {
@@ -68,4 +71,24 @@ async function createEvent(values, files, user) {
   }
 }
 
-module.exports = { createEvent };
+/**
+ * Lists events whose publish time has passed, newest first. Comparing the time on
+ * every request means an event appears by itself, without a scheduled job.
+ * Deleted events are left out because the model is paranoid.
+ */
+async function listPublishedEvents({ timeZone, page, limit }) {
+  const { rows, count } = await Event.findAndCountAll({
+    where: { publishAt: { [Op.lte]: new Date() } },
+    include: [categoryInclude, photosInclude],
+    order: [['publishAt', 'DESC'], ['id', 'DESC']],
+    limit,
+    offset: (page - 1) * limit,
+  });
+
+  return {
+    events: rows.map((event) => toPublicEvent(event, timeZone)),
+    pagination: { page, limit, total: count, totalPages: Math.ceil(count / limit) },
+  };
+}
+
+module.exports = { createEvent, listPublishedEvents };

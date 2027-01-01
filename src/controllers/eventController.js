@@ -5,4 +5,9 @@ async function createEvent(req, res) {
   res.status(201).json({ success: true, data: event });
 }
 
-module.exports = { createEvent };
+async function listPublishedEvents(req, res) {
+  const { events, pagination } = await eventService.listPublishedEvents(req.query);
+  res.json({ success: true, data: events, pagination });
+}
+
+module.exports = { createEvent, listPublishedEvents };
